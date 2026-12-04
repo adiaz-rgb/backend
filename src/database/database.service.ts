@@ -15,15 +15,31 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       user: process.env.DB_USER || 'avnadmin',
       password: process.env.DB_PASSWORD || 'UseYourAivenDBPassword',
       database: process.env.DB_NAME || 'defaultdb',
+      ssl: {
+        rejectUnauthorized: false,
+      },
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
     });
-    // optional: test connection
+
     const conn = await this.pool.getConnection();
     await conn.ping();
+
+    // Ensure the users table exists in Aiven defaultdb
+    await conn.execute(`
+      CREATE TABLE IF NOT EXISTS users (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        username VARCHAR(255) NOT NULL UNIQUE,
+        password VARCHAR(255) NOT NULL,
+        role VARCHAR(50) DEFAULT 'user',
+        refresh_token TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
     conn.release();
-    console.log('MySQL pool created');
+    console.log('MySQL pool created and users table verified');
   }
 
   async onModuleDestroy() {
